@@ -10,3 +10,6 @@ __pycache__/
 .specify/workflows/.cache/
 .specify/.workflow-install.lock
 .tmp-ls.json
+
+# macOS leaves these behind in every folder.
+.DS_Store
