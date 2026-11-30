@@ -1054,7 +1054,7 @@ check('a syntax error is pointed at, not parroted', () => {
 
 function sourceFingerprintWith(engine) {
   // Same normalisation as the builder: CRLF and LF checkouts must agree.
-  const fragments = ['styles.js', 'i18n.js', 'figure.js', 'view.js', 'settings.js', 'entry.js'].map((name) =>
+  const fragments = ['styles.js', 'i18n.js', 'figure.js', 'colours.js', 'view.js', 'settings.js', 'entry.js'].map((name) =>
     read(`src/client/${name}`).replace(/\r\n/g, '\n'),
   )
   const hash = createHash('sha256')
@@ -1105,10 +1105,10 @@ check('client.js matches the sources it claims', () => {
     rebuilt.chunk === chunk,
     `client.js is not the bytes its sources produce (${Buffer.byteLength(chunk, 'utf8')} bytes on disk vs ${Buffer.byteLength(rebuilt.chunk, 'utf8')} rebuilt; ${describeDifference(chunk, rebuilt.chunk)})`,
   )
-  return `${expected}, ${Buffer.byteLength(chunk, 'utf8')} bytes rebuilt from the six sources`
+  return `${expected}, ${Buffer.byteLength(chunk, 'utf8')} bytes rebuilt from the seven sources`
 })
 
-check('the fingerprint covers the engine bundle, not only the six client sources', () => {
+check('the fingerprint covers the engine bundle, not only the seven client sources', () => {
   const fingerprint = sourceFingerprint()
   const withoutEngine = sourceFingerprintWith('')
   const oneByte = sourceFingerprintWith(ENGINE_TEXT + ' ')
@@ -2094,6 +2094,28 @@ check('the stylesheet colours nothing of its own', () => {
   return 'every literal sits in the fallback slot of a host token'
 })
 
+check('the painting pass colours without writing a colour', () => {
+  // The wash is JavaScript, not CSS, so it needs the same rule the stylesheet
+  // lives by: a literal colour here would be a second theme that cannot follow the
+  // host. It may only compose `color-mix()` of host tokens, which is what makes a
+  // band the same hue in light and dark.
+  const painter = stripComments(read('src/client/colours.js'))
+  const literals = painter.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(|\boklch?\(|\blab\(|\blch\(/g) || []
+  assert(literals.length === 0, `the painting pass writes ${literals.length} colour(s) of its own: ${literals.join(', ')}`)
+  assert(/--dx-wash-/.test(painter), 'the painting pass does not use the wash hues the stylesheet declares')
+  const washes = stripComments(read('src/client/styles.js')).match(/--dx-wash-[0-9]+:\s*var\(--dsw-[a-z0-9-]+/g) || []
+  assert(washes.length >= 6, `the stylesheet declares ${washes.length} wash hues, fewer than the six the pass walks`)
+  // The point of the pass is that it knows nothing about diagram types: a rule or
+  // a class name per type would put the one-bad-case-at-a-time problem back.
+  assert(!/pele-shape-|pele-state|pele-class|pele-entity|pele-actor|pele-card|pele-requirement|pele-service|pele-leaf/.test(painter),
+    'the painting pass knows diagram and shape classes, so a new type would need a new rule')
+  const view = stripComments(read('src/client/view.js'))
+  assert(/paintFigure\(host\)/.test(view), 'the view never paints a mounted picture')
+  const observer = view.slice(view.indexOf('new MutationObserver'))
+  assert(/paintFigure\(host\)/.test(observer.slice(0, 400)), 'a swapped drawing is not painted again')
+  return 'tokens only, no shape knowledge, painted after mount and after every swap'
+})
+
 check('every host token keeps the engine default behind it', () => {
   // FR-007: a host that hands over no tokens must still get a picture. A bare
   // `var(--dsw-…)` turns invalid at computed-value time instead of falling back,
@@ -2300,7 +2322,7 @@ check('the fixture can fail: its contrast helpers are exercised', () => {
 
 /* ---------------------------------------------------------------- report */
 
-const EXPECTED_CHECKS = 81
+const EXPECTED_CHECKS = 82
 if (notices.length + failures.length !== EXPECTED_CHECKS) {
   failures.push(
     `[FAIL] the suite has ${notices.length + failures.length} checks, expected ${EXPECTED_CHECKS}: a check was added or removed without updating this number`,

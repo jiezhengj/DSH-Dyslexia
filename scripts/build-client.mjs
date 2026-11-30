@@ -30,7 +30,7 @@ import { Script } from 'node:vm'
 const SELF = fileURLToPath(import.meta.url)
 const ROOT = dirname(dirname(SELF))
 const OUTPUT = join(ROOT, 'client.js')
-const SOURCES = ['styles.js', 'i18n.js', 'figure.js', 'view.js', 'settings.js', 'entry.js']
+const SOURCES = ['styles.js', 'i18n.js', 'figure.js', 'colours.js', 'view.js', 'settings.js', 'entry.js']
 // The chunk also embeds the engine bundle, so the fingerprint has to cover it:
 // otherwise two different chunks could carry the same banner.
 const ENGINE_SOURCE = 'vendor/pele/pele.global.js'

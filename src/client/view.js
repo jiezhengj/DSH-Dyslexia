@@ -269,6 +269,7 @@ function MermaidFenceLayer(props) {
               zoomIn: t('zoomIn'),
               zoomOut: t('zoomOut'),
             }, next))
+            paintFigure(host)
           } catch (error) {
             void error
           }
@@ -308,6 +309,7 @@ function MermaidFenceLayer(props) {
     // role="img". Otherwise a screen reader would treat the zoom controls as
     // part of an image, which makes them unreachable.
     labelFigure(host, t)
+    paintFigure(host)
     // Belt and braces: whichever path swaps the drawing — a re-layout we did not
     // cause, a future engine version drawing asynchronously — the name goes back
     // on as soon as the new node is in the document.
@@ -315,6 +317,7 @@ function MermaidFenceLayer(props) {
       try {
         const watcher = new MutationObserver(() => {
           labelFigure(host, translateRef.current)
+          paintFigure(host)
         })
         watcher.observe(host, { childList: true })
         watcherRef.current = watcher

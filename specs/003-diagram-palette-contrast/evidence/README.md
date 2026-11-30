@@ -10,6 +10,7 @@
 | `candidate-palette.html` | 候选配色原型：`--pele-line` 改 `label-tertiary`、五类角色按形状类上色，浅色与深色并排（已被 `shipped.html` 取代，留作设计过程记录） | `candidate-palette.png` |
 | `all-shapes.png` | 引擎形状表里的全部 53 个形状，按五个角色分行、浅/深各一套：彩色角色 30 个（起止绿、判断琥珀、数据紫、输入输出蓝）、处理类 23 个中性档 | — |
 | `all-types.png` | 流程图之外的 12 个图种实测：状态机、类图、实体图、时序图、看板、旅程、树图、需求、架构、C4、智能体流、块图 | — |
+| `default-colours.png` | 读者会话里 39 张图的抽样（#0 只有普通方框、#8 两列、#33 四层）：左列是本轮之前的中性灰，右列是按位置分带上色之后，浅色与深色各一组 | — |
 | `shipped.html` | **落地后的真实配色**：`src/client/styles.js` 的样式表 + `verify/host-tokens.json` 的真实浅/深令牌 + 引擎，同一张流程图上下并排，页面底部打印每类角色的填充、文字与描边对比度 | `shipped.png` |
 
 ## 怎么复现量测
@@ -72,6 +73,8 @@
 
 发布记录：0.3.0 曾从本机 `npm publish`（无 provenance、无 git 提交），已被 deprecate 指向 0.3.1；0.3.1 走仓库既有流程——提交 → 打标签 `v0.3.1` → 推送 → `.github/workflows/publish.yml` 在 CI 里以 OIDC 发布（`npm view @jiezhengj/dsh-dyslexia@0.3.1 dist.attestations` 可见）。
 - `preview.png` —— `docs/preview.svg` 的渲染截图（7649 chars，drawing 529x140），用真实宿主令牌复算后的预览图赏，五类角色同色系。
+
+| `default-colours.png` | 读者会话里 39 张图的抽样（#0 角色空白、#8 两列、#33 四层）：左列是本轮之前的中性灰，右列是按位置分带上色之后；浅色与深色各一组。 |
 
 # 语法错误的位置提示（0.3.5）
 

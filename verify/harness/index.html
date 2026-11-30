@@ -1739,8 +1739,30 @@ const NEXT_CODE = 'flowchart TD\n  X[Second] --> Y[Drawing]'
                 if (spread !== null) carried.push(spread)
               }
               const widest = carried.length > 0 ? Math.max.apply(null, carried) : null
-              // A board, a sankey or a packet frame draws no nodes: it must not
-              // be failed for the absence of something it never drew.
+              // Every diagram type is coloured by default, whatever its syntax:
+              // the picture is washed in bands, so a type the engine adds later
+              // needs no rule and no sample to be covered here. A type that
+              // draws nothing to fill cannot be failed for the absence of one.
+              const surfaces = []
+              const fillable = svg.querySelectorAll('rect, circle, ellipse, polygon, path')
+              for (let index = 0; index < fillable.length; index += 1) {
+                const shape = fillable[index]
+                const classes = shape.getAttribute('class') || ''
+                if (/pele-grid|pele-axis|pele-marker|pele-dot|pele-line|pele-edge-label|pele-zoom|pele-legend/.test(classes)) continue
+                if (shape.closest('defs, marker, clipPath, mask, pattern, symbol')) continue
+                const value = styleValue(shape, 'fill')
+                if (!value || value === 'none') continue
+                const spread = spreadOf(value)
+                if (spread !== null) surfaces.push(spread)
+              }
+              if (surfaces.length >= 2) {
+                const coloured = surfaces.filter((spread) => spread >= 8).length
+                expect(
+                  coloured >= 2,
+                  name(label + ' is coloured by default (' + coloured + ' of ' + surfaces.length + ' surfaces)'),
+                  coloured >= 2 ? 'at least two hues' : 'still grey',
+                )
+              }
               if (colourRoleNodes > 0 || label === 'xychart') {
                 expect(
                   widest !== null && widest >= 8,
@@ -1812,6 +1834,9 @@ const NEXT_CODE = 'flowchart TD\n  X[Second] --> Y[Drawing]'
               const fill = cssColour(styleValue(painted, 'fill'))
               const stroke = cssColour(styleValue(painted, 'stroke'))
               if (role === 'process') {
+                // A plain step carries no meaning of its own, so the wash gives it
+                // a hue by position instead: quiet enough not to shout, present
+                // enough to read, and never so faint that the surface vanishes.
                 const plain = fill ? ratioBetween(fill, canvas) : null
                 const edge = stroke ? ratioBetween(stroke, canvas) : null
                 if (plain === null || plain < 1.05 || edge === null || edge < 3) {
@@ -1834,7 +1859,7 @@ const NEXT_CODE = 'flowchart TD\n  X[Second] --> Y[Drawing]'
             )
             expect(
               quiet.length === 0,
-              name('the plain shapes stay plain yet visible'),
+              name('the plain shapes are washed, quiet but visible'),
               quiet.length === 0 ? 'all quiet as intended' : quiet.join(', '),
             )
             view.root.unmount()

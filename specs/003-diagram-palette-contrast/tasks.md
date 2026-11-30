@@ -361,3 +361,19 @@ Task: "index.js CAPABILITY_TEXT 追加一句"      # T017
 - [x] T050 手机窄栏：读者选择“不动”，作为缩略图使用（决策记录，无代码变更） per FR-014 非目标
 
   决策：读者在 320–414px 宽度下接受“只画能装下的类目名”（360px 栏实测 2/13），不采用“图宽于框架 + 内部横向滚动”，也不做 SVG 标签旋转（后者要接管引擎渲染，违反宪法“不接管宿主 DOM/样式”的边界）。因此 FR-014 的非目标写明：手机宽度下的标签抽稀是设计如此，后续 Converge 不得把它当缺口。此前实测（320/360/390/414px）新旧行为完全一致（342/342、372/372 等），无回归；宽于 700px 的栏目才使用新增的宽度。
+
+## Phase 17: 所有图种默认彩色（读者新要求）
+
+读者 m02677 原话：「我希望不要再抓 bad case 然后一个一个改了，所有类型的图表默认都要是彩色的」。取证：读者会话里 39 个 mermaid 块中 16 个 flowchart 全是 `A["文字"]`（`pele-shape-rect`，中性填充 `rgb(240,241,242)`），没有一个用角色形状、也没有一个写 `classDef`——角色配色没有角色可挂，所以"改了一个又一个"是设计上的必然结果。改为在渲染后做一遍通用上色，不按图种写规则。
+
+- [x] T051 渲染后按位置分带给未着色的面上色，作者颜色优先 per FR-015 / SC-011
+
+  实现：新增 `src/client/colours.js`（`paintFigure(host)`）：只处理"通道差 < 12"的矩形/圆/椭圆/多边形/路径，跳过装饰类（网格、坐标轴、箭头、圆点、图例、缩放按钮，且沿祖先链判断，因为边标签的底板自己不带类）、跳过填充已等于画布色的底板、跳过带行内 `fill:` 的作者颜色；按引擎写下的 `transform` 坐标（没有坐标才退回量测盒）沿主轴分 6 带，每带取 `--dx-wash-1..6`，填充 `color-mix(in srgb, var(--dx-wash-N) 32%, var(--pele-bg))`、描边 72% 混 `--pele-fg`；每带落笔前先算文字/描边对比度，不达标就跳过；`data-dx-tint` 保证幂等。`src/client/styles.js` 声明六个 `--dx-wash-*`（全为宿主 `--dsw-*` 令牌）。`src/client/view.js` 在挂载后、换图后的 `MutationObserver` 里、宽度回写之后各调一次。
+
+- [x] T052 夹具断言"每种图默认就有颜色"，静态守卫挡住按图种写规则 per FR-015 / SC-011
+
+  实现：`typesPass(theme)` 每个图种新增 `[theme] <type> is coloured by default (n of m surfaces)`（≥2 个面通道差 ≥8）；`shapesPass` 的处理类断言改名 `the plain shapes are washed, quiet but visible`；`verify/run-harness.mjs` 的 `EXPECTED_CHECKS` 555 → 603。`verify/check-bundle.mjs` 新增 `the painting pass colours without writing a colour`（无字面色值、必须用 `--dx-wash-`、painter 里不得出现任何 `pele-shape-*`/`pele-state`/`pele-class`/`pele-entity`/`pele-actor`/`pele-card`/`pele-requirement`/`pele-service`/`pele-leaf`、view 必须挂载后与换图后各调一次），`EXPECTED_CHECKS` 81 → 82；`sourceFingerprintWith` 的源清单加入 `colours.js`，`scripts/build-client.mjs` 的 `SOURCES` 同步。
+
+- [x] T053 文档写清"显式形状按角色、普通方框按位置"两套颜色来源 per SC-009
+
+  实现：`docs/colours.md` 新增「没有角色可挂的时候：按位置分带」一节（六色顺序、每带同色相邻不同色、作者 `classDef`/`style` 仍优先、与角色色并存时谁赢）；`README.md` 中英各补一句；`spec.md` 新增 FR-015 / SC-011。

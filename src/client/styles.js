@@ -85,6 +85,16 @@ const FIGURE_CSS = [
   '  --dx-hue-data: var(--dsw-static-violet-400, #a78bfa);',
   '  --dx-hue-io: var(--dsw-alias-link, #5b7bd5);',
   '  --dx-hue-process: var(--dsw-static-neutral-bluish-400, #adb2b8);',
+  // The wash that colours plain steps and whole diagram types: a walk around the
+  // host's own hue wheel, ordered so two bands that touch are never close in hue.
+  // A shape already coloured by its role, by the engine or by the author is never
+  // repainted with these; they only fill in what would otherwise stay grey.
+  '  --dx-wash-1: var(--dsw-static-amber-500, #f59e0b);',
+  '  --dx-wash-2: var(--dsw-static-blue-450, #4d93f8);',
+  '  --dx-wash-3: var(--dsw-static-green-500, #22c55e);',
+  '  --dx-wash-4: var(--dsw-static-violet-400, #a78bfa);',
+  '  --dx-wash-5: var(--dsw-static-red-500, #ef4444);',
+  '  --dx-wash-6: var(--dsw-static-blue-400, #60a5fa);',
   // Pie slices, gantt bars, timeline periods and mind-map branches take their
   // fill straight from these, and the engine writes their labels in the canvas
   // colour, so each series colour is mixed into the text ink as well: a deep
