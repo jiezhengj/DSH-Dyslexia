@@ -480,6 +480,12 @@ const NEXT_CODE = 'flowchart TD\n  X[Second] --> Y[Drawing]'
           '  class A authored',
         ].join('\n')
         const PIE_CODE = 'pie title Share\n  "One": 40\n  "Two": 30\n  "Three": 20\n  "Four": 10'
+        // A chart's colour says which series a bar belongs to, so one series is one
+        // colour on purpose. These two diagrams are the guard: the reader chose
+        // "one series, one colour", so a future change that starts painting bars
+        // band by band has to fail here first.
+        const ONE_SERIES_CODE = 'xychart\n  title "One"\n  x-axis [a, b, c, d, e]\n  y-axis 0 --> 100\n  bar [10, 40, 70, 25, 90]'
+        const TWO_SERIES_CODE = 'xychart\n  title "Two"\n  x-axis [a, b, c, d, e]\n  y-axis 0 --> 100\n  bar [10, 40, 70, 25, 90]\n  bar [20, 30, 50, 45, 60]'
 
         // Every diagram family the engine draws, written the way a reader
         // writes it. SC-001 and SC-002 say every supported family, no
@@ -1605,6 +1611,39 @@ const NEXT_CODE = 'flowchart TD\n  X[Second] --> Y[Drawing]'
             view.stage.remove()
           }
 
+          async function seriesPass(theme) {
+            const name = (text) => '[' + theme + '] ' + text
+            const barsOf = async (code) => {
+              const view = mount(Layer, { code: code, streaming: false, children: hostBlock(code) })
+              await tick(180)
+              const figure = view.stage.querySelector('.dsh-dyslexia-figure')
+              const bars = figure
+                ? Array.prototype.slice.call(figure.querySelectorAll('g.pele-bars > rect, g.pele-series > rect'))
+                : []
+              const fills = bars
+                .map((bar) => cssColour(styleValue(bar, 'fill')))
+                .filter(Boolean)
+                .map((colour) => [colour.r, colour.g, colour.b].map((part) => Math.round(part * 255)).join(','))
+              view.root.unmount()
+              view.stage.remove()
+              return fills
+            }
+            const one = await barsOf(ONE_SERIES_CODE)
+            const two = await barsOf(TWO_SERIES_CODE)
+            const distinctOne = new Set(one)
+            const distinctTwo = new Set(two)
+            expect(
+              one.length >= 3 && distinctOne.size === 1,
+              name('a chart of one series keeps one colour (the reader asked for that)'),
+              one.length + ' bars, ' + distinctOne.size + ' colour(s)',
+            )
+            expect(
+              two.length >= 5 && distinctTwo.size >= 2,
+              name('a chart of two series wears two colours'),
+              two.length + ' bars, ' + distinctTwo.size + ' colour(s)',
+            )
+          }
+
           async function piePass(theme) {
             const view = mount(Layer, { code: PIE_CODE, streaming: false, children: hostBlock(PIE_CODE) })
             await tick(180)
@@ -1915,6 +1954,7 @@ const NEXT_CODE = 'flowchart TD\n  X[Second] --> Y[Drawing]'
             await palettePass(theme)
             await authoredPass(theme)
             await piePass(theme)
+            await seriesPass(theme)
             await typesPass(theme)
             await shapesPass(theme)
             if (theme === 'dark') document.body.removeAttribute('data-ds-dark-theme')
